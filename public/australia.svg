@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 90 60">
+<path fill="#06277c" d="M0 0h90v60H0z"/><clipPath id="c"><path d="M0 0h45v28H0z"/></clipPath>
+<g clip-path="url(#c)" stroke="white" stroke-width="6"><path d="M0 0L45 28M0 28L45 0"/><path stroke="#fa3843" stroke-width="2" d="M0 0L45 28M0 28L45 0"/><path stroke-width="10" d="M22.5 0V28M0 14H45"/><path stroke="#f82b40" d="M22.5 0V28M0 14H45"/></g>
+<g fill="white"><path id="s" d="M0 -5L1 -2 4 -3 2 0 5 1 2 2 2 5 0 3 -2 5 -2 2 -5 1 -2 0 -4 -3 -1 -2Z"/>
+<use href="#s" transform="translate(22,43) scale(1.85)"/><use href="#s" x="66" y="10"/><use href="#s" x="54" y="26"/><use href="#s" x="80" y="22"/><use href="#s" x="66" y="48"/><use href="#s" transform="translate(72,33) scale(.55)"/></g></svg>

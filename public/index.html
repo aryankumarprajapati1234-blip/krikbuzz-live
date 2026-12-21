@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#102a72">
+  <title>India vs Australia · Krikbuzz Live</title>
+  <link rel="icon" href="/logo.svg">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="preload" href="/manrope.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/style.css">
+  <script type="module" src="/app.js"></script>
+</head>
+<body>
+<a href="#main" class="skip">Skip to match</a>
+<header><div class="wrap bar">
+  <a href="/" class="brand" aria-label="Krikbuzz Live home"><img src="/logo.svg" alt="">Krikbuzz<span>Live</span></a>
+  <div class="actions">
+    <button id="alerts" class="iconBtn" title="Wicket alerts" aria-label="Wicket alerts" aria-pressed="false"><i data-icon="bell"></i></button>
+    <button id="theme" class="iconBtn" title="Toggle dark mode" aria-label="Toggle dark mode"><i data-icon="moon"></i></button>
+    <button id="identity" class="primary"><i data-icon="user-round"></i>Sign in</button>
+  </div>
+</div></header>
+<main id="main" class="wrap">
+  <div id="connection" role="status" hidden></div>
+  <section class="match panel" aria-label="Live scoreboard">
+    <div class="stadium">
+      <div class="meta"><span id="status">Connecting</span><span>T20</span><b>·</b><span>Demo match</span><b>·</b><span id="inning">1st innings</span></div>
+      <h1 class="sr">India vs Australia</h1>
+      <div class="teams">
+        <div class="team"><img src="/india.svg" alt=""><div><div class="country">India <span id="indBat" class="bat" aria-label="Batting"></span></div><div id="indScore" class="score">—</div></div></div>
+        <span class="vs">vs</span>
+        <div class="team right"><img src="/australia.svg" alt=""><div><div class="country">Australia <span id="ausBat" class="bat" aria-label="Batting" hidden></span></div><div id="ausScore" class="score">—</div></div></div>
+      </div>
+      <div id="situation">Fetching the latest score…</div>
+      <div class="sr" id="liveScore" aria-live="polite" aria-atomic="true"></div>
+    </div>
+    <div class="strip">
+      <div class="stat"><span>Run rate</span><strong id="rate">—</strong></div>
+      <div class="stat"><span id="paceLabel">Projected</span><strong id="pace">—</strong></div>
+      <div class="over"><span id="overTitle">This over</span><div id="chips" aria-label="This over"></div><strong id="overTotal"></strong></div>
+    </div>
+  </section>
+  <div class="layout">
+    <section class="panel centre" aria-label="Match centre">
+      <nav id="tabs" aria-label="Match views">
+        <button data-tab="feed" aria-pressed="true"><i data-icon="radio"></i>Commentary</button>
+        <button data-tab="card" aria-pressed="false"><i data-icon="table-2"></i>Scorecard</button>
+        <button data-tab="chat" aria-pressed="false"><i data-icon="message-circle-more"></i>Fan chat<span id="unread" hidden></span></button>
+        <button data-tab="ranks" aria-pressed="false"><i data-icon="trophy"></i>Leaderboard</button>
+      </nav>
+      <div id="feed" class="tab">
+        <div class="feedTop"><h2>Ball by ball</h2><button id="filter" aria-pressed="false">Highlights only <span class="switch"></span></button></div>
+        <div id="feedList"><p class="empty">Loading deliveries…</p></div>
+        <button id="more" class="quiet" hidden>Show more deliveries</button>
+      </div>
+      <div id="card" class="tab" hidden></div>
+      <div id="chat" class="tab" hidden>
+        <div class="feedTop"><h2>Fan chat</h2><small id="moderation"></small></div>
+        <div id="messages" role="log" aria-label="Fan messages"></div>
+        <form id="chatForm" class="inputBox"><input id="chatText" aria-label="Message" placeholder="Join the conversation…" maxlength="280" required><button class="primary square" aria-label="Send message"><i data-icon="send-horizontal"></i></button></form>
+        <p id="chatStatus" role="status" class="hint"></p>
+      </div>
+      <div id="ranks" class="tab" hidden></div>
+    </section>
+    <aside>
+      <section class="panel side predict">
+        <div class="sideTitle"><div class="tile"><i data-icon="target"></i></div><h2 id="pickTitle">Predict the over</h2><button class="iconBtn" id="rules" aria-label="How scoring works"><i data-icon="info"></i></button></div>
+        <p id="prompt">How many runs in the next over?</p>
+        <div class="options" id="picks">
+          <button data-pick="0-5">0–5</button><button data-pick="6-10">6–10</button><button data-pick="11+">11+</button>
+        </div>
+        <div class="hint" id="pickHint" role="status"></div>
+      </section>
+      <section class="panel side ask">
+        <div class="sideTitle"><div class="tile"><i data-icon="sparkles"></i></div><h2>Ask the match</h2><span class="pill" id="aiLabel">Stats</span></div>
+        <div id="answers" aria-live="polite"></div>
+        <div id="suggestions">
+          <button>Who is the top scorer?</button><button>What’s the run rate?</button><button>How many sixes?</button>
+        </div>
+        <form id="askForm" class="inputBox">
+          <input type="text" id="question" placeholder="Ask about this match…" aria-label="Question about this match" required maxlength="240">
+          <button type="button" id="voice" class="iconBtn" aria-label="Speak question" title="Speak question"><i data-icon="mic"></i></button>
+          <button class="primary square" aria-label="Ask"><i data-icon="arrow-up"></i></button>
+        </form>
+      </section>
+      <section id="summary" class="panel side" hidden></section>
+    </aside>
+  </div>
+  <footer>Simulated T20 • Fictional squads • <span id="mode">Loading</span></footer>
+</main>
+<div id="toast" role="status" hidden></div>
+<dialog id="modal" aria-labelledby="dialogTitle">
+  <button class="iconBtn close" aria-label="Close"><i data-icon="x"></i></button>
+  <h2 id="dialogTitle">Sign in</h2>
+  <div id="dialogBody"></div>
+</dialog>
+<noscript>This match centre needs JavaScript to receive deliveries.</noscript>
+</body></html>

@@ -2,9 +2,37 @@
 
 Live T20 match centre for the AccioJob Round 2 build. India and Australia play on a loop with fictional squads. The app serves the UI, API, and WebSocket on one port. All predictions are for leaderboard points only.
 
+See [ARCHITECTURE.md](ARCHITECTURE.md) for the delivery flow, replay sequence, data model and trade-offs.
+
+## Feature status
+
+| Area | Evidence and remaining work |
+| --- | --- |
+| Accounts, roles, simulation, scorecard, replay, prediction locking and chat | Implemented. Local automated checks passed. |
+| WebSocket distribution | Verified locally with 50 clients and separately with two Redis-connected processes on one host. Public latency remains unmeasured. |
+| AI commentary, answers, moderation and highlights | Model integration tested using a mock provider. Real inference requires configuration, sufficient quota and an end-to-end provider check. |
+| Mobile and offline support | Three phone layouts reviewed. App-shell files checked. Offline restart, voice and notification delivery require device testing. |
+| Hosted availability | The repository contains deployment configuration. No public runtime is bundled with the source. |
+
+## Test logins
+
+**Guest.** Open the app to view the score and ask questions without credentials.
+
+**Fan.** Select Sign in, then Create an account. Use a unique test address and a fresh password of 8–128 characters. Sign out and sign in again with the same details to verify login. Registration is immediate. There is no shared public password. A fan receives HTTP 403 on the admin simulation route.
+
+**Admin.** For a local test, create a fan account first. The operator can run `npm run promote -- your-email@example.com` on that same local database and sign in again. Public code contains no privileged login.
+
+## AI usage log
+
+| Date | Activity | Scope and verification |
+| --- | --- | --- |
+| 21 Dec 2026 | Development assistance | OpenAI Codex generated the initial implementation, including the Node server, UI, SQL, WebSocket logic, model integration, tests and deployment files. It ran local tests and browser checks and drafted documentation. The original commits retain the Codex author. |
+| 21 Dec 2026 | Submission preparation | Codex prepared the architecture document, test-account instructions, status table and upload guide. It did not publish the app or submit the entry. |
+| Runtime | Optional chat-completions provider | The application sends simulated delivery facts, questions or chat text for the relevant feature. Automated integration tests used a local mock. Without credentials, the demo uses deterministic fallbacks. |
+
 ## Run locally
 
-Install Node.js 24 or later. Extract the ZIP, open the folder containing `package.json` in VS Code, and run these commands in its terminal.
+Install Node.js 24 or later. Clone the repository, open the folder containing `package.json` in VS Code and run these commands in its terminal.
 
 ```sh
 node --version
@@ -92,5 +120,3 @@ Auth uses salted scrypt password hashes and randomly generated opaque tokens. On
 - An exact prediction earns 10 points, an adjacent range 3 and the opposite range 0. A shortened final over settles on actual runs. An over that never starts is void. The leaderboard resets when a new round begins.
 - `src/cricket.js` owns the rules. `src/store.js` and `src/schema.sql` persist state. `src/hub.js` handles replay and distribution. `src/auth.js` and `src/server.js` handle authentication and HTTP. `src/ai.js` builds the restricted model inputs and validates outputs. `public/` contains the responsive browser client and service worker.
 - The fonts are served locally from Fontsource dependencies. The SVG icons are provided under the included Lucide license.
-
-The ZIP includes `history.bundle` for the implementation history. To create a Git checkout with that history from inside the extracted folder, run `git clone history.bundle ../krikbuzz-repo`. You can also run the extracted files directly.

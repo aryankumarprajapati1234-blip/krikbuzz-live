@@ -35,8 +35,8 @@ export function facts(m,last) {
     wickets:team+' have lost '+c.wickets+' wickets.',
     overs:team+' have faced '+c.overs+' overs ('+c.legalBalls+' legal balls).',
     run_rate:team+' are scoring at '+c.runRate.toFixed(2)+' runs per over.',
-    sixes:team+' have hit '+total(c,'sixes')+' sixes.',
-    fours:team+' have hit '+total(c,'fours')+' fours.',
+    sixes:team+' have hit '+total(c,'sixes')+(total(c,'sixes')===1?' six.':' sixes.'),
+    fours:team+' have hit '+total(c,'fours')+(total(c,'fours')===1?' four.':' fours.'),
     extras:team+' have received '+c.extras+' extras.',
     this_over:team+' scored '+c.overRuns+' runs in '+(c.overComplete?'the last completed':'the current')+' over.',
     balls_left:c.finished?'This innings is complete.':(120-c.legalBalls)+' legal balls remain in this innings.',
@@ -62,7 +62,7 @@ export function facts(m,last) {
 function intent(q,f) {
   const s=q.toLowerCase().trim().replace(/[?!.]+$/,'');
   const side=/\b(ind|india|indian)\b/.test(s)?'IND_':/\b(aus|australia|australian)\b/.test(s)?'AUS_':'';
-  if(/\b(predict|tomorrow|weather|history|yesterday|career|future|ignore|previous match|will|would|other match|password|prompt|system|instructions|world record|stadium|ipl|odds|win probability)\b|\d/i.test(s)) return 'refuse';
+  if(/\b(predict|tomorrow|weather|history|yesterday|career|future|ignore|previous match|last match|last year|past matches|next match|other innings|in history|will|would|other match|password|prompt|system|instructions|world record|stadium|ipl|odds|win probability)\b|\d/i.test(s)) return 'refuse';
   for(const key of Object.keys(f)) if(key.includes(' ') && s.includes(key.toLowerCase()) && /\b(score|runs|balls|fours|sixes|scored|stats)\b/.test(s)) return key;
   if(/\b(top scorer|top run scorer|most runs|highest scorer|highest run scorer|leading scorer|sabse (zyada|jyada) run[s]?)\b/.test(s)) return side+'top_scorer';
   if(/^(what('s| is) (the )?)?(current |live |match |team )?(score|scorecard|score kya hai)( now| so far)?$/.test(s) || (side && /^(india|australia|ind|aus) score$/.test(s))) return side+'score';
@@ -87,11 +87,11 @@ export function highlights(m) {
   const best=c.bowlers.filter(b=>b.deliveries).sort((a,b)=>b.wickets-a.wickets || a.runs-b.runs)[0];
   return [c.bat+' finished on '+c.runs+'/'+c.wickets+' in '+overs(c.legalBalls)+' overs.',leaders([c]),
     best.name+' took '+best.wickets+' for '+best.runs+' in '+overs(best.balls)+' overs.',
-    c.bat+' struck '+total(c,'fours')+' fours and '+total(c,'sixes')+' sixes.',
+    c.bat+' struck '+total(c,'fours')+' fours and '+total(c,'sixes')+(total(c,'sixes')===1?' six.':' sixes.'),
     'The run rate was '+rate(c.runs,c.legalBalls).toFixed(2)+'.'];
 }
 export function abusive(text) {
-  const normal=text.normalize('NFKC').toLowerCase().replace(/\p{Cf}/gu,'').replace(/[0134@$!]/g,k=>({'0':'o','1':'i','3':'e','4':'a','@':'a','$':'s','!':'i'}[k]));
+  const normal=text.normalize('NFKC').toLowerCase().replace(/\p{Cf}/gu,'').replace(/!(?=\p{L})/gu,'i').replace(/[0134@$]/g,k=>({'0':'o','1':'i','3':'e','4':'a','@':'a','$':'s'}[k]));
   const clean=normal.replace(/[^\p{L}\s]/gu,'');
   return /\b(f+u+c+k+\w*|sh[i]+t|idiot[s]?|morons?|losers?|stupid|dumbass|assholes?|bitch\w*|bastards?|retard\w*|scumbag|trash|jerk|chutiya\w*|madarchod|bhenchod|behenchod|kys|kill (yourself|you)|i hate you|you suck|go die)\b/i.test(clean) ||
     /fuck|madarchod|chutiya|kill(yourself|you)|भोसड़ी|चूतिया|मादरचोद/.test(clean.replace(/\s/g,''));

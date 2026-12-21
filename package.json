@@ -13,7 +13,8 @@
     "test": "node --test --test-concurrency=1 tests/*.test.js",
     "load": "node tests/fanout.js",
     "test:cluster": "node tests/cluster.js",
-    "promote": "node --env-file-if-exists=.env src/admin.js"
+    "promote": "node --env-file-if-exists=.env src/admin.js",
+    "check:ai": "node --env-file-if-exists=.env tests/provider.js"
   },
   "dependencies": {
     "@fontsource-variable/manrope": "^5.3.2",

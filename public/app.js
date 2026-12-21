@@ -50,7 +50,7 @@ async function api(path, body) {
       ...(account ? { Authorization: 'Bearer ' + account.token } : {}),
     },
     body: body ? JSON.stringify(body) : undefined,
-    signal: AbortSignal.timeout(9500),
+    signal: AbortSignal.timeout(body && (path.endsWith('/ask') || path.endsWith('/chat')) ? 24000 : 9500),
   });
   if (res.status === 204) return;
   const data = await res.json();

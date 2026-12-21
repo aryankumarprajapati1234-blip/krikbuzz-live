@@ -219,17 +219,34 @@ export function abusive(text) {
     ) || /fuck|madarchod|chutiya|kill(yourself|you)|भोसड़ी|चूतिया|मादरचोद/.test(clean.replace(/\s/g, ''))
   );
 }
-export function createAI(env = process.env) {
+export function createAI(env = process.env, report = () => {}) {
+  // Enable constrained generation on the local llama.cpp endpoint.
+  const address = URL.canParse(env.AI_URL) ? new URL(env.AI_URL) : null;
+  const local = address && ['127.0.0.1', 'localhost', '[::1]'].includes(address.hostname);
+  const timeout = local ? 20000 : 4500;
+  let pendingCommentary = 0;
   const groq = env.AI_URL?.startsWith('https://api.groq.com/');
   const enabled = !!(env.AI_URL && env.AI_MODEL && (!groq || env.AI_KEY));
   let inFlight = 0;
-  async function askJSON(task, input) {
-    if (!enabled || inFlight >= 12) return null;
+  async function askJSON(task, input, properties) {
+    const start = Date.now();
+    const note = (message) => report(message, Date.now() - start);
+    if (!enabled) return null;
+    if (inFlight >= 12) {
+      note('Provider busy');
+      return null;
+    }
+    const schema = {
+      type: 'object',
+      properties,
+      required: Object.keys(properties),
+      additionalProperties: false,
+    };
     inFlight++;
     try {
       const res = await fetch(env.AI_URL, {
         method: 'POST',
-        signal: AbortSignal.timeout(4500),
+        signal: AbortSignal.timeout(timeout),
         headers: {
           'Content-Type': 'application/json',
           ...(env.AI_KEY ? { Authorization: 'Bearer ' + env.AI_KEY } : {}),
@@ -237,6 +254,7 @@ export function createAI(env = process.env) {
         body: JSON.stringify({
           model: env.AI_MODEL,
           temperature: 0,
+          ...(local ? { response_format: { type: 'json_object', schema }, stream: false } : {}),
           ...(groq
             ? {
                 max_completion_tokens: 800,
@@ -254,11 +272,30 @@ export function createAI(env = process.env) {
           ],
         }),
       });
-      if (!res.ok) return null;
+      if (!res.ok) {
+        note('HTTP ' + res.status + (res.status === 503 ? ' (loading or busy)' : ''));
+        await res.body?.cancel();
+        return null;
+      }
       const data = await res.json();
-      const content = data.choices[0].message.content.trim().replace(/^```(?:json)?\s*|\s*```$/gi, '');
-      return JSON.parse(content);
-    } catch {
+      const text = data?.choices?.[0]?.message?.content;
+      if (typeof text !== 'string' || !text.trim()) {
+        note('Empty response or unexpected format');
+        return null;
+      }
+      const content = text.trim().replace(/^```(?:json)?\s*|\s*```$/gi, '');
+      const object = JSON.parse(content);
+      note('JSON received');
+      return object;
+    } catch (err) {
+      // Log transport details only, never credentials or user text.
+      note(
+        err.name === 'TimeoutError'
+          ? 'Timeout'
+          : err.name === 'SyntaxError'
+            ? 'Invalid JSON'
+            : err.cause?.code || err.name,
+      );
       return null;
     } finally {
       inFlight--;
@@ -278,9 +315,38 @@ export function createAI(env = process.env) {
       ];
       if (!ball.runs) endings[0] = ball.team + ' are ' + ball.score.runs + '/' + ball.score.wickets + '.';
       if (ball.inningsEnd) endings.unshift('That ends the innings.');
+      if (local) {
+        // Keep inference bounded if a laptop falls behind the delivery clock.
+        if (pendingCommentary >= 2) return null;
+        pendingCommentary++;
+        try {
+          const r = await askJSON(
+            'You are a cricket commentator. Select the best call and optional ending from the supplied phrases. Use zero-based indexes. Return {"pick":0,"ending":0} with ending 0 for no ending or 1 for the first ending, 2 for the second, etc.',
+            { outcome: ball.outcome, choices, endings },
+            {
+              pick: { type: 'integer', enum: choices.map((_, i) => i) },
+              ending: { type: 'integer', enum: [0, ...endings.map((_, i) => i + 1)] },
+            },
+          );
+          // Plain compatible servers may return an exact verified sentence.
+          if (typeof r?.line === 'string') return choices.includes(r.line) ? r.line : null;
+          if (
+            !Number.isInteger(r?.pick) ||
+            !choices[r.pick] ||
+            !Number.isInteger(r?.ending) ||
+            r.ending < 0 ||
+            r.ending > endings.length
+          )
+            return null;
+          return choices[r.pick] + (r.ending ? ' ' + endings[r.ending - 1] : '');
+        } finally {
+          pendingCommentary--;
+        }
+      }
       const result = await askJSON(
         'Compose a one-line cricket call from the supplied ball only. Combine one verbatim sentence from choices and optionally one from endings, separated by one space. Prefer a relevant ending on wickets, boundaries or the end of an over. Return {"line":"..."}.',
         { ball, choices, endings },
+        { line: { type: 'string' } },
       );
       const line = result?.line;
       const valid = choices.some(
@@ -292,8 +358,9 @@ export function createAI(env = process.env) {
       if (abusive(text)) return 'block';
       if (!enabled) return 'rules';
       const r = await askJSON(
-        'Classify fan chat. Block abuse, personal attacks, hate, threats and harassment including Hindi/Hinglish. Return {"allow":true} or {"allow":false}.',
+        'Moderate live cricket chat. Allow cheers, praise for a shot, match discussion and civil criticism. Reject personal insults, bullying, threats or hate in any language, including Hinglish. Set allow=true for friendly or neutral messages and allow=false for abuse. Examples: "Brilliant catch!" is allowed. "You are worthless" is blocked.',
         { text },
+        { allow: { type: 'boolean' } },
       );
       return r?.allow === true ? 'model' : r?.allow === false ? 'block' : 'unavailable';
     },
@@ -304,7 +371,8 @@ export function createAI(env = process.env) {
       if (guess === 'refuse') return no;
       const r = await askJSON(
         'Select a single key whose fact answers the entire question exactly. Default keys cover the current innings, top_scorer covers the match. Return {"key":"refuse"} if unsupported, external or speculative. Never write an answer.',
-        { question, facts: data },
+        local ? { question, availableKeys: Object.keys(data) } : { question, facts: data },
+        { key: { type: 'string', enum: [...Object.keys(data), 'refuse'] } },
       );
       // A known deterministic intent overrides a mismatched classification.
       const key = guess === 'unknown' ? r?.key : guess;
@@ -316,6 +384,14 @@ export function createAI(env = process.env) {
       const r = await askJSON(
         'Choose three distinct highlights of this finished innings. Return {"indexes":[0,1,2]} with three zero-based indexes.',
         { options },
+        {
+          indexes: {
+            type: 'array',
+            items: { type: 'integer', enum: options.map((_, i) => i) },
+            minItems: 3,
+            maxItems: 3,
+          },
+        },
       );
       const ids = r?.indexes;
       const valid =

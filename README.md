@@ -4,12 +4,25 @@ Live T20 match centre for the AccioJob Round 2 build. India and Australia play o
 
 See [ARCHITECTURE.md](ARCHITECTURE.md) for the delivery flow, replay sequence, data model and trade-offs.
 
-## Feature status
+## Public deployment
+
+[Live Krikbuzz match](https://krikbuzz-live-aryan.sappytitan8192.chatgpt.site) · [Deployed Worker source, local setup and test record](deploy/hosted/README.md)
+
+For the exact public build start in **deploy/hosted**. The Worker uses Cloudflare D1, WebSockets and three compact trained models. A compatible browser can opt into its own LLM. The live server runs without a hosted LLM key. The repository root is the Node + SQLite implementation with optional Redis and Qwen. The two targets share the match contract and use separate stores. The instructions below for Node, Redis and provider keys apply to the root implementation.
+
+| Public sample on 26 Dec 2026 | Result |
+| --- | --- |
+| 50 concurrent WebSocket clients, 5 live deliveries each | All 250 delivered, maximum 363 ms in this sample |
+| Reconnect | Four missed deliveries arrived in order, then live play resumed |
+| Ask and moderation | English and Hinglish answers, guardrail refusals and HTTP 422 verified |
+| Browser LLM | Optional. Integration tested with a mock. Real device inference still needs confirmation. |
+
+## Node feature status
 
 | Area | Evidence and remaining work |
 | --- | --- |
 | Accounts, roles, simulation, scorecard, replay, prediction locking and chat | Implemented. Local automated checks passed. |
-| WebSocket distribution | Verified locally with 50 clients and separately with two Redis-connected processes on one host. Public latency remains unmeasured. |
+| WebSocket distribution | Verified locally with 50 clients and separately with two Redis-connected processes on one host. For a separate public Worker measurement see above. |
 | AI commentary, answers, moderation and highlights | Model integration tested using a mock provider. Real inference requires configuration, sufficient quota and an end-to-end provider check. |
 | Mobile and offline support | Three phone layouts reviewed. App-shell files checked. Offline restart, voice and notification delivery require device testing. |
 | Hosted availability | The repository contains deployment configuration. No public runtime is bundled with the source. |
@@ -28,6 +41,7 @@ See [ARCHITECTURE.md](ARCHITECTURE.md) for the delivery flow, replay sequence, d
 | --- | --- | --- |
 | 21 Dec 2026 | Development assistance | OpenAI Codex generated the initial implementation, including the Node server, UI, SQL, WebSocket logic, model integration, tests and deployment files. It ran local tests and browser checks and drafted documentation. The original commits retain the Codex author. |
 | 21 Dec 2026 | Submission preparation | Codex prepared the architecture document, test-account instructions, status table and upload guide. It did not publish the app or submit the entry. |
+| 26 Dec 2026 | AI-assisted hosting and verification | Codex adapted the app for Workers and D1, prepared synthetic training data and model code, added an opt-in browser model, published the demo, ran tests and drafted documentation. |
 | Runtime | Optional chat-completions provider | The application sends simulated delivery facts, questions or chat text for the relevant feature. Automated integration tests used a local mock. Without credentials, the demo uses deterministic fallbacks. |
 
 ## Run locally
@@ -47,7 +61,7 @@ Open [localhost:3000](http://localhost:3000). If Windows PowerShell blocks `npm.
 - **Ask the match** accepts questions such as “Who is the top scorer?”, “What is the current score?”, “How many sixes?” or “What is the run rate?”. The sparkle shortcut on phones jumps to the question box.
 - **Install and cache** by loading the site once on localhost or HTTPS. After the service worker installs, the app shell and the last public scorecard work offline. Chat and predictions need the server. The microphone uses the browser’s speech recognition where available. Browser notifications require permission and an open match tab. This build does not send background Web Push to a closed browser.
 
-## Enable an actual model before evaluation
+## Enable a chat-completions model for Node
 
 Without credentials the UI explicitly labels its local mode. It uses templates, stored facts and a basic chat filter. Full AI evaluation needs a working model. The included provider check makes up to five inference requests with synthetic data. The running simulator can make about 25 commentary calls per minute even when nobody is watching. Check quota and costs before enabling a paid service.
 

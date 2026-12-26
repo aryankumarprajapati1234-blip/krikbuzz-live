@@ -1,0 +1,19 @@
+name: krikbuzz-qwen
+services:
+  live:
+    platform: linux/amd64
+    build:
+      context: ../..
+      dockerfile: deploy/qwen/Dockerfile
+    restart: unless-stopped
+    init: true
+    ports:
+      - "127.0.0.1:3000:3000"
+    volumes:
+      - scores:/app/data
+    logging:
+      options:
+        max-size: 10m
+        max-file: "3"
+volumes:
+  scores:

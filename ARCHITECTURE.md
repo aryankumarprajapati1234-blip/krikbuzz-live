@@ -2,7 +2,31 @@
 
 The demo follows one match, `demo`, through successive T20 games. Each game gets a new `round`. The delivery cursor `seq` keeps increasing across innings, rounds and restarts.
 
-## Delivery path
+## Public Worker deployment
+
+[Source and reproduction](deploy/hosted/README.md) · [Public demo](https://krikbuzz-live-aryan.sappytitan8192.chatgpt.site)
+
+```mermaid
+flowchart TD
+  Client["Fan browser"] -->|Bearer or guest| API["Worker API"]
+  Client -->|Last sequence| Stream["WebSocket session"]
+  API --> DB[("D1")]
+  Stream -->|Read clock and chat| DB
+  DB --> Ledger["Reconstruct round from outcomes and clock"]
+  Ledger --> Stats["Scorecard and verified facts"]
+  Stats --> API
+  Ledger --> Words["Constrained cricket language model"]
+  Words --> Stream
+  Stream -->|Replay, snapshot, live| Client
+  API --> Classify["Intent and abuse classifiers"]
+  Client -.-> Local["Optional device LLM"]
+```
+
+The Worker reads a persisted epoch, six ordered arrays of match outcomes and admin clock changes. It maps the absolute sequence to a game and delivery offset. Every site visitor sees the same sequence. `clock` records outcomes once per fixture. The Worker derives repeated rounds rather than writing a row on every tick. `fans` contains salted PBKDF2 verifiers and roles. `sessions` contains token digests and expiry times. `picks` has a unique (fan, round, innings, over) key. `messages` is indexed by fan and time. See the [D1 schema](deploy/hosted/drizzle/0000_krikbuzz.sql).
+
+The next over is checked against the current round and its first delivery deadline in the insert. Scoring is computed from the completed over totals when the board is read. The server checks chat limits in a conditional insert. A browser hint cannot override a refused question or a moderation rejection. All displayed numbers come from the reconstructed match. The Worker uses small models with a finite vocabulary. It cannot answer arbitrary questions. Its main scale costs are per-connection polling and repeated full snapshots.
+
+## Node and SQLite delivery path
 
 ```mermaid
 flowchart TD
